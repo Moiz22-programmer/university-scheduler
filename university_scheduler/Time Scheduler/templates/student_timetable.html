@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>{{ student.name }}'s Timetable</h2>
+
+{% if timetable %}
+<table class="table table-striped">
+  <thead>
+    <tr>
+      <th>Course</th>
+      <th>Day</th>
+      <th>Time</th>
+      <th>Room</th>
+      <th>Faculty</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in timetable %}
+    <tr>
+      <td>{{ row.course_code }} - {{ row.course_name }}</td>
+      <td>{{ row.day }}</td>
+      <td>{{ row.time }}</td>
+      <td>{{ row.room }}</td>
+      <td>{{ row.faculty }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="text-muted">No classes scheduled.</p>
+{% endif %}
+{% endblock %}
+

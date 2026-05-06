@@ -1,0 +1,174 @@
+{% extends 'layout.html' %}
+{% block title %}Departments - SmartTimetable AI{% endblock %}
+
+{% block content %}
+<div class="card animate-on-scroll">
+    <div class="card-header">
+        <h2 class="card-title"><i class="fas fa-sitemap"></i> Department Management</h2>
+        <button class="btn btn-advanced btn-primary" onclick="toggleAddForm()">
+            <i class="fas fa-plus"></i> Add Department
+        </button>
+    </div>
+
+    <!-- Add Department Form -->
+    <div id="addDeptForm" class="animate-on-scroll"
+        style="display: none; margin-bottom: 2rem; padding: 1.5rem; background: var(--bg-secondary); border-radius: var(--border-radius-md); border: 1px solid var(--glass-border);">
+        <h3 class="card-title mb-3" style="font-size: 1.2rem;"><i class="fas fa-plus-circle"></i> Add New Department
+        </h3>
+        <form method="post">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group-advanced">
+                        <label class="form-label-advanced">Department Name *</label>
+                        <input type="text" name="name" class="form-control-advanced" required
+                            placeholder="e.g., Computer Science">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group-advanced">
+                        <label class="form-label-advanced">Department Code *</label>
+                        <input type="text" name="code" class="form-control-advanced" required placeholder="e.g., CS"
+                            maxlength="10">
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group-advanced">
+                        <label class="form-label-advanced">Head of Department</label>
+                        <input type="text" name="head_of_department" class="form-control-advanced"
+                            placeholder="e.g., Dr. John Smith">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group-advanced">
+                        <label class="form-label-advanced">Total Faculty Count</label>
+                        <input type="number" name="total_faculty_count" class="form-control-advanced" min="0">
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 justify-content-end">
+                <button type="button" class="btn btn-advanced btn-secondary" onclick="toggleAddForm()">Cancel</button>
+                <button type="submit" class="btn btn-advanced btn-primary"><i class="fas fa-save"></i> Save
+                    Department</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Departments Grid -->
+    <div class="stats-grid-advanced" style="grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));">
+        {% for dept in departments %}
+        <div class="card animate-on-scroll" style="border-left: 4px solid var(--primary); margin-bottom: 0;">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h3 style="color: var(--primary); font-size: 1.25rem; font-weight: 700; margin-bottom: 0.25rem;">{{
+                        dept.name }}</h3>
+                    <span class="badge badge-primary">{{ dept.code }}</span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline" onclick="toggleEditDept({{ dept.id }})" title="Edit">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <form method="post" action="{{ url_for('admin.delete_department', department_id=dept.id) }}"
+                        onsubmit="return confirm('Delete department {{ dept.name }}? This will remove related programs, batches, sections, and teachers.');"
+                        style="display: inline;">
+                        <button type="submit" class="btn btn-sm btn-danger" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                {% if dept.head_of_department %}
+                <div class="d-flex align-items-center gap-2 mb-2 text-muted">
+                    <i class="fas fa-user-tie" style="width: 20px;"></i>
+                    <span>{{ dept.head_of_department }}</span>
+                </div>
+                {% endif %}
+                {% if dept.total_faculty_count %}
+                <div class="d-flex align-items-center gap-2 text-muted">
+                    <i class="fas fa-users" style="width: 20px;"></i>
+                    <span>{{ dept.total_faculty_count }} Faculty Members</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="d-flex gap-2 mt-3 pt-3 border-top">
+                <div class="text-center flex-fill">
+                    <div style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary);">{{
+                        dept.programs|length }}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">Programs</div>
+                </div>
+                <div class="text-center flex-fill" style="border-left: 1px solid var(--glass-border);">
+                    <div style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary);">{{
+                        dept.teachers|length }}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">Teachers</div>
+                </div>
+            </div>
+
+            <!-- Edit Form (Hidden) -->
+            <div id="editDeptForm{{ dept.id }}"
+                style="display: none; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px dashed var(--glass-border);">
+                <form method="post" action="{{ url_for('admin.edit_department', department_id=dept.id) }}">
+                    <div class="form-group-advanced mb-2">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">Name</label>
+                        <input type="text" name="name" class="form-control-advanced" value="{{ dept.name }}">
+                    </div>
+                    <div class="form-group-advanced mb-2">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">Code</label>
+                        <input type="text" name="code" class="form-control-advanced" value="{{ dept.code }}">
+                    </div>
+                    <div class="form-group-advanced mb-2">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">Head</label>
+                        <input type="text" name="head_of_department" class="form-control-advanced"
+                            value="{{ dept.head_of_department or '' }}">
+                    </div>
+                    <div class="form-group-advanced mb-3">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">Faculty Count</label>
+                        <input type="number" name="total_faculty_count" class="form-control-advanced"
+                            value="{{ dept.total_faculty_count or '' }}">
+                    </div>
+                    <div class="d-flex gap-2 justify-content-end">
+                        <button type="button" class="btn btn-sm btn-secondary"
+                            onclick="toggleEditDept({{ dept.id }})">Cancel</button>
+                        <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="card animate-on-scroll" style="grid-column: 1 / -1; padding: 3rem; text-align: center;">
+            <div style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"><i class="fas fa-sitemap"></i>
+            </div>
+            <h3 style="color: var(--text-secondary);">No departments found</h3>
+            <p style="color: var(--text-muted);">Get started by adding your first department.</p>
+            <button class="btn btn-advanced btn-primary mt-3" onclick="toggleAddForm()">
+                <i class="fas fa-plus"></i> Add Department
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    function toggleAddForm() {
+        const el = document.getElementById('addDeptForm');
+        if (el.style.display === 'none') {
+            el.style.display = 'block';
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+            el.style.display = 'none';
+        }
+    }
+
+    function toggleEditDept(id) {
+        const el = document.getElementById('editDeptForm' + id);
+        if (el.style.display === 'none') {
+            el.style.display = 'block';
+        } else {
+            el.style.display = 'none';
+        }
+    }
+</script>
+{% endblock %}

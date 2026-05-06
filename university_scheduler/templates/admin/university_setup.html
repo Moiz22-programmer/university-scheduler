@@ -1,0 +1,339 @@
+{% extends 'layout.html' %}
+{% block title %}University Setup - SmartTimetable AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .setup-tabs {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        background: var(--glass-bg);
+        padding: 0.5rem;
+        border-radius: var(--border-radius-lg);
+        border: 1px solid var(--glass-border);
+    }
+
+    .setup-tab {
+        flex: 1;
+        padding: 1rem;
+        text-align: center;
+        background: transparent;
+        border: none;
+        color: var(--text-secondary);
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: var(--border-radius-md);
+        transition: var(--transition-medium);
+    }
+
+    .setup-tab.active {
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: var(--shadow-md);
+    }
+
+    .setup-tab:hover:not(.active) {
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--primary);
+    }
+
+    .time-slot-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+    }
+
+    .time-slot-card {
+        background: var(--bg-primary);
+        padding: 1.5rem;
+        border-radius: var(--border-radius-md);
+        border: 1px solid var(--glass-border);
+        transition: var(--transition-medium);
+    }
+
+    .time-slot-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-md);
+        border-color: var(--primary);
+    }
+
+    .time-slot-header {
+        font-weight: 700;
+        color: var(--primary);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .break-slot {
+        background: linear-gradient(135deg, #fff3cd 0%, #ffecb3 100%);
+        border-color: #ffeeba;
+    }
+
+    .break-slot .time-slot-header {
+        color: #856404;
+    }
+
+    .days-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 1rem;
+        margin-top: 0.5rem;
+    }
+
+    .day-checkbox {
+        display: none;
+    }
+
+    .day-label {
+        display: block;
+        padding: 0.75rem;
+        text-align: center;
+        background: var(--bg-secondary);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--border-radius-md);
+        cursor: pointer;
+        transition: var(--transition-fast);
+        font-weight: 500;
+        color: var(--text-secondary);
+    }
+
+    .day-checkbox:checked+.day-label {
+        background: var(--primary-gradient);
+        color: white;
+        border-color: transparent;
+        box-shadow: var(--shadow-sm);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card animate-on-scroll">
+    <div class="card-header">
+        <h2 class="card-title"><i class="fas fa-university"></i> University Configuration</h2>
+    </div>
+
+    <form method="post" id="universityForm">
+        <!-- Tabs -->
+        <div class="setup-tabs animate-on-scroll">
+            <button type="button" class="setup-tab active" onclick="showTab('info')">
+                <i class="fas fa-info-circle"></i> General Info
+            </button>
+            <button type="button" class="setup-tab" onclick="showTab('time')">
+                <i class="fas fa-clock"></i> Time Settings
+            </button>
+            <button type="button" class="setup-tab" onclick="showTab('rules')">
+                <i class="fas fa-gavel"></i> Rules & Constraints
+            </button>
+        </div>
+
+        <!-- University Information -->
+        <div id="info" class="tab-content active animate-on-scroll">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group-advanced">
+                        <label class="form-label-advanced">University Name *</label>
+                        <div class="input-group">
+                            <input type="text" name="name" class="form-control-advanced"
+                                value="{{ university.name if university else '' }}" required
+                                placeholder="e.g. Smart University of Technology">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group-advanced">
+                        <label class="form-label-advanced">Total Student Capacity</label>
+                        <input type="number" name="total_student_capacity" class="form-control-advanced"
+                            value="{{ university.total_student_capacity if university else '' }}"
+                            placeholder="e.g. 5000">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group-advanced">
+                        <label class="form-label-advanced">Academic Year Start</label>
+                        <input type="date" name="academic_year_start" class="form-control-advanced"
+                            value="{{ university.academic_year_start if university and university.academic_year_start else '' }}">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group-advanced">
+                        <label class="form-label-advanced">Academic Year End</label>
+                        <input type="date" name="academic_year_end" class="form-control-advanced"
+                            value="{{ university.academic_year_end if university and university.academic_year_end else '' }}">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Time Configuration -->
+        <div id="time" class="tab-content animate-on-scroll" style="display: none;">
+            <div class="form-group-advanced">
+                <label class="form-label-advanced">Working Days</label>
+                <div class="days-grid">
+                    {% for day_code, day_name in [('MON', 'Monday'), ('TUE', 'Tuesday'), ('WED', 'Wednesday'), ('THU',
+                    'Thursday'), ('FRI', 'Friday'), ('SAT', 'Saturday'), ('SUN', 'Sunday')] %}
+                    <label>
+                        <input type="checkbox" name="working_days" value="{{ day_code }}" class="day-checkbox" {% if not
+                            university or (university.working_days and day_code in university.working_days) %}checked{%
+                            endif %}>
+                        <span class="day-label">{{ day_name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <h3 class="card-title mt-4"><i class="fas fa-clock"></i> Time Slots Configuration</h3>
+            <div class="time-slot-grid">
+                <div class="time-slot-card">
+                    <div class="time-slot-header"><i class="fas fa-sun"></i> Slot 1</div>
+                    <div class="form-group-advanced mb-2">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">Start Time</label>
+                        <input type="time" name="slot1_start" value="08:30" class="form-control-advanced">
+                    </div>
+                    <div class="form-group-advanced mb-0">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">End Time</label>
+                        <input type="time" name="slot1_end" value="09:55" class="form-control-advanced">
+                    </div>
+                </div>
+
+                <div class="time-slot-card">
+                    <div class="time-slot-header"><i class="fas fa-sun"></i> Slot 2</div>
+                    <div class="form-group-advanced mb-2">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">Start Time</label>
+                        <input type="time" name="slot2_start" value="09:55" class="form-control-advanced">
+                    </div>
+                    <div class="form-group-advanced mb-0">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">End Time</label>
+                        <input type="time" name="slot2_end" value="11:20" class="form-control-advanced">
+                    </div>
+                </div>
+
+                <div class="time-slot-card">
+                    <div class="time-slot-header"><i class="fas fa-sun"></i> Slot 3</div>
+                    <div class="form-group-advanced mb-2">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">Start Time</label>
+                        <input type="time" name="slot3_start" value="11:20" class="form-control-advanced">
+                    </div>
+                    <div class="form-group-advanced mb-0">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">End Time</label>
+                        <input type="time" name="slot3_end" value="12:45" class="form-control-advanced">
+                    </div>
+                </div>
+
+                <div class="time-slot-card break-slot">
+                    <div class="time-slot-header"><i class="fas fa-coffee"></i> Break Period</div>
+                    <div class="form-group-advanced mb-2">
+                        <label class="form-label-advanced" style="font-size: 0.85rem; color: #856404;">Start
+                            Time</label>
+                        <input type="time" name="break_start" value="12:45" class="form-control-advanced"
+                            style="background: rgba(255,255,255,0.5);">
+                    </div>
+                    <div class="form-group-advanced mb-0">
+                        <label class="form-label-advanced" style="font-size: 0.85rem; color: #856404;">End Time</label>
+                        <input type="time" name="break_end" value="13:40" class="form-control-advanced"
+                            style="background: rgba(255,255,255,0.5);">
+                    </div>
+                </div>
+
+                <div class="time-slot-card">
+                    <div class="time-slot-header"><i class="fas fa-moon"></i> Slot 4</div>
+                    <div class="form-group-advanced mb-2">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">Start Time</label>
+                        <input type="time" name="slot4_start" value="13:40" class="form-control-advanced">
+                    </div>
+                    <div class="form-group-advanced mb-0">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">End Time</label>
+                        <input type="time" name="slot4_end" value="15:05" class="form-control-advanced">
+                    </div>
+                </div>
+
+                <div class="time-slot-card">
+                    <div class="time-slot-header"><i class="fas fa-moon"></i> Slot 5</div>
+                    <div class="form-group-advanced mb-2">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">Start Time</label>
+                        <input type="time" name="slot5_start" value="15:05" class="form-control-advanced">
+                    </div>
+                    <div class="form-group-advanced mb-0">
+                        <label class="form-label-advanced" style="font-size: 0.85rem;">End Time</label>
+                        <input type="time" name="slot5_end" value="16:30" class="form-control-advanced">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- University Rules -->
+        <div id="rules" class="tab-content animate-on-scroll" style="display: none;">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card" style="border-left: 4px solid var(--primary);">
+                        <div class="card-body">
+                            <h4 class="mb-3"><i class="fas fa-chalkboard-teacher"></i> Teacher Constraints</h4>
+                            <div class="form-group-advanced">
+                                <label class="form-label-advanced">Minimum Labs per Teacher</label>
+                                <input type="number" name="min_labs_per_teacher" class="form-control-advanced" value="2"
+                                    min="0">
+                            </div>
+                            <div class="form-group-advanced">
+                                <label class="form-label-advanced">Minimum Theory Classes per Teacher</label>
+                                <input type="number" name="min_theory_per_teacher" class="form-control-advanced"
+                                    value="3" min="0">
+                            </div>
+                            <div class="form-group-advanced">
+                                <label class="form-label-advanced">Maximum Classes per Day</label>
+                                <input type="number" name="max_classes_per_day_teacher" class="form-control-advanced"
+                                    value="4" min="1">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card" style="border-left: 4px solid var(--accent);">
+                        <div class="card-body">
+                            <h4 class="mb-3"><i class="fas fa-users"></i> Student Constraints</h4>
+                            <div class="form-group-advanced">
+                                <label class="form-label-advanced">Maximum Classes per Day for Section</label>
+                                <input type="number" name="max_classes_per_day_section" class="form-control-advanced"
+                                    value="5" min="1">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 text-center">
+            <button type="submit" class="btn btn-advanced btn-primary btn-lg">
+                <i class="fas fa-save"></i> Save Configuration
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function showTab(tabName) {
+        // Hide all tabs
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.style.display = 'none';
+            tab.classList.remove('active');
+        });
+        document.querySelectorAll('.setup-tab').forEach(tab => {
+            tab.classList.remove('active');
+        });
+
+        // Show selected tab
+        document.getElementById(tabName).style.display = 'block';
+        // Add active class after a small delay to trigger animations if needed
+        setTimeout(() => {
+            document.getElementById(tabName).classList.add('active');
+        }, 10);
+
+        // Highlight active tab button
+        event.currentTarget.classList.add('active');
+    }
+</script>
+{% endblock %}
